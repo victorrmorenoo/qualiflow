@@ -91,18 +91,6 @@ function Login({ onEntrar }) {
             </button>
           </form>
 
-          <div className="solicitar-acesso">
-            <p>Não tem acesso ao sistema?</p>
-
-            <a
-              href="https://wa.me/5511981090128?text=Ol%C3%A1!%20Gostaria%20de%20solicitar%20meu%20acesso%20ao%20sistema%20Qualiflow."
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Solicite seu cadastro ao gestor
-            </a>
-          </div>
-
           <p className="login-footer">
             Qualiflow · Controle de qualidade
           </p>

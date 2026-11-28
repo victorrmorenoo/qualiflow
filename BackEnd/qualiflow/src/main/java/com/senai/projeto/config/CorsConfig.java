@@ -17,13 +17,14 @@ public class CorsConfig {
             public void addCorsMappings(CorsRegistry registry) {
 
                 registry.addMapping("/**")
-                        .allowedOrigins("*")
+                        .allowedOrigins("http://qualiflow-test.s3-website-us-east-1.amazonaws.com")
                         .allowedMethods(
                                 "GET",
                                 "POST",
                                 "PUT",
                                 "DELETE"
-                        );
+                        )
+                        .allowCredentials(false);
 
             }
 
