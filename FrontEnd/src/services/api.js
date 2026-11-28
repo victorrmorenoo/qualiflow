@@ -3,7 +3,7 @@ const API_URL = import.meta.env.VITE_API_URL
 export async function requisitar(caminho, opcoes = {}) {
   const resposta = await fetch(`${API_URL}${caminho}`, {
     ...opcoes,
-    credentials: 'include',
+    credentials: 'omit',
     headers: {
       ...opcoes.headers,
       ...(opcoes.body ? { 'Content-Type': 'application/json' } : {}),
@@ -15,7 +15,6 @@ export async function requisitar(caminho, opcoes = {}) {
       400: 'Confira os dados informados.',
       401: 'Credenciais inválidas ou sessão expirada.',
       403: 'Você não tem permissão para esta operação.',
-      409: 'Este e-mail já está cadastrado.',
     }
 
     const erro = new Error(
@@ -31,30 +30,6 @@ export async function requisitar(caminho, opcoes = {}) {
   }
 
   return resposta.json()
-}
-
-export function fazerLogin(dados) {
-  return requisitar('/login', {
-    method: 'POST',
-    body: JSON.stringify(dados),
-  })
-}
-
-export function buscarUsuarioLogado() {
-  return requisitar('/usuarios/me')
-}
-
-export function fazerLogout() {
-  return requisitar('/logout', {
-    method: 'POST',
-  })
-}
-
-export function cadastrarUsuario(dados) {
-  return requisitar('/usuarios', {
-    method: 'POST',
-    body: JSON.stringify(dados),
-  })
 }
 
 export function buscarGarrafas(filtros = {}) {

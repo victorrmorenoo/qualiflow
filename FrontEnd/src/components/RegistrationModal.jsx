@@ -27,7 +27,8 @@ function RegistrationModal({ isOpen, onClose, onRegister }) {
   return (
     <div className="modal-overlay">
       <div className="modal">
-        <h2>Cadastrar funcionário</h2>
+        <h2>Cadastro de demonstração</h2>
+        <p className="muted">Use dados fictícios. Este formulário simula o cadastro e mantém as duas contas de acesso fixas.</p>
 
         <form onSubmit={cadastrar}>
           <label htmlFor="nome">

@@ -395,7 +395,6 @@ function Dashboard({ perfil, onSair, onCadastrar }) {
 
         <div className="actions">
           <span className="tag">{perfil}</span>
-
           {perfil === 'Gestor' && (
             <button className="primary" onClick={onCadastrar}>
               + Cadastrar funcionário

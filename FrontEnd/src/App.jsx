@@ -1,122 +1,87 @@
-
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import './App.css'
 import Login from './components/Login'
 import Dashboard from './components/Dashboard'
 import RegistrationModal from './components/RegistrationModal'
-import {
-  fazerLogin,
-  buscarUsuarioLogado,
-  fazerLogout,
-  cadastrarUsuario
-} from './services/api'
+
+const contasDemo = [
+  { email: 'gestor@qualiflow.test', senha: 'gestor123', perfil: 'Gestor' },
+  { email: 'funcionario@qualiflow.test', senha: 'funcionario123', perfil: 'Funcionário' },
+]
+
+const chaveAcesso = 'qualiflow.contaDemo'
+
+function recuperarConta() {
+  try {
+    const email = sessionStorage.getItem(chaveAcesso)
+    return contasDemo.find(conta => conta.email === email) ?? null
+  } catch {
+    return null
+  }
+}
 
 function App() {
-  const [logado, setLogado] = useState(false)
-  const [perfil, setPerfil] = useState('Gestor')
+  const [conta, setConta] = useState(recuperarConta)
+  const [erroLogin, setErroLogin] = useState('')
   const [modalAberto, setModalAberto] = useState(false)
-  const [verificandoSessao, setVerificandoSessao] = useState(true)
-  const [erroSessao, setErroSessao] = useState('')
 
-  useEffect(() => {
-    let ativo = true
-
-    async function recuperarSessao() {
-      try {
-        const usuario = await buscarUsuarioLogado()
-
-        if (ativo) {
-          setPerfil(usuario.cargo === 'GESTOR' ? 'Gestor' : 'Funcionário')
-          setLogado(true)
-        }
-      } catch (erro) {
-        if (ativo && erro.status !== 401) {
-          setErroSessao('Não foi possível verificar sua sessão. Confira a conexão com a API e tente novamente.')
-        }
-      } finally {
-        if (ativo) {
-          setVerificandoSessao(false)
-        }
-      }
-    }
-
-    recuperarSessao()
-
-    return () => {
-      ativo = false
-    }
-  }, [])
-
-  async function entrar(dados) {
-    try {
-      await fazerLogin(dados)
-      const usuario = await buscarUsuarioLogado()
-
-      setPerfil(usuario.cargo === 'GESTOR' ? 'Gestor' : 'Funcionário')
-      setLogado(true)
-    } catch (erro) {
-      alert(erro.message)
-    }
-  }
-
-  async function sair() {
-    try {
-      await fazerLogout()
-      setLogado(false)
-      setModalAberto(false)
-    } catch (erro) {
-      alert(erro.message)
-    }
-  }
-
-  async function cadastrarFuncionario(dados) {
-    const usuario = await cadastrarUsuario(dados)
-
-    alert(`Usuário ${usuario.nome} cadastrado!`)
-    setModalAberto(false)
-  }
-
-  if (verificandoSessao) {
-    return (
-      <main className="session-status session-loading" role="status" aria-live="polite">
-        <span className="session-brand" aria-hidden="true">Qualiflow</span>
-        <span className="session-spinner" aria-hidden="true" />
-        <h1>Verificando sua sessão</h1>
-        <p>Aguarde enquanto confirmamos seu acesso.</p>
-      </main>
+  function entrar(dados) {
+    const email = dados.email.trim().toLowerCase()
+    const encontrada = contasDemo.find(
+      conta => conta.email === email && conta.senha === dados.senha
     )
+
+    if (!encontrada) {
+      setErroLogin('E-mail ou senha inválidos.')
+      return
+    }
+
+    try {
+      sessionStorage.setItem(chaveAcesso, encontrada.email)
+    } catch {
+      // O acesso continua nesta página quando o navegador bloqueia o armazenamento.
+    }
+
+    setErroLogin('')
+    setConta(encontrada)
   }
 
-  if (erroSessao) {
+  function sair() {
+    try {
+      sessionStorage.removeItem(chaveAcesso)
+    } catch {
+      // A conta também é removida do estado atual da interface.
+    }
+
+    setModalAberto(false)
+    setConta(null)
+    setErroLogin('')
+  }
+
+  if (conta) {
     return (
-      <main className="session-status">
-        <p role="alert">{erroSessao}</p>
-        <button type="button" onClick={() => window.location.reload()}>
-          Tentar novamente
-        </button>
-      </main>
+      <>
+        <Dashboard
+          perfil={conta.perfil}
+          onSair={sair}
+          onCadastrar={() => setModalAberto(true)}
+        />
+        <RegistrationModal
+          isOpen={modalAberto && conta.perfil === 'Gestor'}
+          onClose={() => setModalAberto(false)}
+          onRegister={dados => {
+            alert(`Cadastro de ${dados.nome} simulado com sucesso.`)
+            setModalAberto(false)
+          }}
+        />
+      </>
     )
   }
 
   return (
     <>
-      {!logado ? (
-        <Login onEntrar={entrar} />
-      ) : (
-        <>
-          <Dashboard
-            perfil={perfil}
-            onSair={sair}
-            onCadastrar={() => setModalAberto(true)}
-          />
-
-          <RegistrationModal
-            isOpen={modalAberto}
-            onClose={() => setModalAberto(false)}
-            onRegister={cadastrarFuncionario}
-          />
-        </>
-      )}
+      {erroLogin && <p className="login-error" role="alert">{erroLogin}</p>}
+      <Login onEntrar={entrar} />
     </>
   )
 }
