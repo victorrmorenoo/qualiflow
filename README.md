@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/victorrmorenoo/qualiflow/integracao/FrontEnd/public/favicon.svg" width="88" height="88" alt="Símbolo do Qualiflow">
+<img src="https://raw.githubusercontent.com/victorrmorenoo/qualiflow/main/FrontEnd/public/favicon.svg" width="88" height="88" alt="Símbolo do Qualiflow">
 
 # Qualiflow
 
@@ -20,8 +20,24 @@ Da inspeção ao painel, acompanhe a conformidade da produção com dados reais.
 
 ---
 
-> **Versão integrada**
-> O frontend React e o backend conectados estão na branch [`integracao`](https://github.com/victorrmorenoo/qualiflow/tree/integracao). As instruções e funcionalidades abaixo se referem a essa versão.
+## Acesse a demonstração
+
+**[Abrir o Qualiflow](http://qualiflow-test.s3-website-us-east-1.amazonaws.com/)**
+
+Frontend publicado no **Amazon S3**, API no **Amazon EC2** e banco MySQL no **Amazon RDS**. O endereço da API configurado nesta versão é `http://3.234.158.219:8080`.
+
+### Contas de demonstração
+
+| Perfil | E-mail | Senha de demonstração |
+| --- | --- | --- |
+| Gestor | `gestor@qualiflow.test` | `gestor123` |
+| Funcionário | `funcionario@qualiflow.test` | `funcionario123` |
+
+O acesso é simulado no React com duas contas fixas. O `sessionStorage` guarda o perfil na aba e permite recuperar a tela após atualizar a página. Ao sair, esse registro é apagado.
+
+O gestor pode abrir um formulário demonstrativo de cadastro, preencher nome, sobrenome, e-mail, senha e cargo e receber uma confirmação local. As contas disponíveis para entrar continuam sendo as duas da tabela.
+
+As credenciais são públicas e destinadas à apresentação acadêmica. O acesso publicado usa HTTP. Utilize dados fictícios no formulário.
 
 ## Sobre o projeto
 
@@ -35,8 +51,8 @@ A base de referência contém **5.000 registros de inspeção**, com horário, l
 
 | Área | O que você pode fazer |
 | --- | --- |
-| **Acesso** | Entrar com e-mail e senha, recuperar a sessão ao atualizar a página e fazer logout |
-| **Gestão de contas** | Cadastrar funcionários e gestores por uma conta com cargo de gestor |
+| **Acesso demonstrativo** | Escolher o perfil por duas contas fixas, manter o perfil ao atualizar a aba e sair |
+| **Cadastro demonstrativo** | Abrir e preencher o formulário pelo perfil gestor, com confirmação local |
 | **Filtros** | Combinar período, turno, linha de produção e conformidade |
 | **Indicadores** | Consultar quantidade de garrafas, conformidade, atenção e reprovação |
 | **Medições** | Alternar a medida exibida no gráfico e na tabela |
@@ -76,8 +92,8 @@ Pela regra adotada no projeto, toda garrafa `Reprovado` é considerada descartad
 
 ```mermaid
 flowchart LR
-    U["Usuário"] --> F["React + Vite"]
-    F -->|"JSON e cookie de sessão"| A["API REST · Spring Boot"]
+    U["Usuário"] --> F["React + Vite no S3"]
+    F -->|"HTTP · JSON · filtros"| A["API REST · Spring Boot na EC2"]
     A --> S["Services · Regras de negócio"]
     S --> R["Repositories · Spring Data JPA"]
     R --> B[("MySQL · Amazon RDS")]
@@ -87,13 +103,13 @@ flowchart LR
     style B fill:#191d35,color:#f1f0f7,stroke:#9b5cff
 ```
 
-O backend organiza as requisições em **controllers**, as regras em **services** e o acesso ao banco em **repositories**. Os DTOs definem os dados de entrada e de resposta das contas.
+O backend organiza as requisições em **controllers**, as regras em **services** e o acesso ao banco em **repositories**. As rotas de garrafas retornam os registros de inspeção filtrados.
 
-O login usa uma sessão HTTP identificada pelo cookie `JSESSIONID`. As senhas são armazenadas com hash por meio do módulo `spring-security-crypto`. O cadastro verifica o cargo de gestor no backend.
+O acesso demonstrativo e o cadastro são tratados no frontend. A API atual concentra a leitura de garrafas e os filtros. As requisições usam `credentials: 'omit'`, e o CORS permite a origem do site S3. Os perfis do frontend têm finalidade de apresentação.
 
 ## Estrutura do repositório
 
-Estrutura da branch `integracao`:
+Estrutura da versão atual na branch `main`:
 
 ```text
 qualiflow/
@@ -104,7 +120,6 @@ qualiflow/
 │           ├── java/com/senai/projeto/
 │           │   ├── config/
 │           │   ├── controller/
-│           │   ├── dto/
 │           │   ├── enums/
 │           │   ├── model/
 │           │   ├── repository/
@@ -127,7 +142,7 @@ Você precisa de um **JDK compatível com Java 17**, **Node.js compatível com o
 ### 1. Obter a versão integrada
 
 ```bash
-git clone --branch integracao https://github.com/victorrmorenoo/qualiflow.git
+git clone https://github.com/victorrmorenoo/qualiflow.git
 cd qualiflow
 ```
 
@@ -145,7 +160,7 @@ $env:SPRING_DATASOURCE_PASSWORD = "SUA_SENHA"
 .\mvnw.cmd spring-boot:run
 ```
 
-A API deve iniciar em `http://localhost:8080`. Para o fluxo de cadastro, é necessária uma primeira conta gestora no banco com senha gerada pelo mesmo encoder do backend.
+A API deve iniciar em `http://localhost:8080`, conectada a um banco com a tabela `garrafas` e suas inspeções.
 
 ### 3. Iniciar o frontend
 
@@ -162,7 +177,7 @@ Crie ou confira o arquivo `.env.development`:
 VITE_API_URL=/api
 ```
 
-Abra **http://localhost:5173**. O proxy do Vite encaminha `/api/*` ao backend local e remove o prefixo antes de enviar a requisição. As chamadas de conta incluem o cookie de sessão.
+Abra **http://localhost:5173**. O proxy do Vite encaminha `/api/*` ao backend local e remove o prefixo antes de enviar a requisição. O login de demonstração é resolvido pelo React, e a API é consultada para carregar as inspeções.
 
 ### 4. Gerar o build
 
@@ -178,10 +193,6 @@ Rotas do backend, sem o prefixo do proxy:
 
 | Método | Rota | Finalidade |
 | --- | --- | --- |
-| `POST` | `/login` | Autenticar e criar sessão |
-| `GET` | `/usuarios/me` | Recuperar dados públicos da conta logada |
-| `POST` | `/usuarios` | Cadastrar uma conta, mediante sessão de gestor |
-| `POST` | `/logout` | Encerrar a sessão |
 | `GET` | `/garrafas` | Consultar inspeções com filtros opcionais |
 | `GET` | `/garrafas/{id}` | Consultar uma inspeção pelo identificador |
 
@@ -212,14 +223,58 @@ Uma consulta válida retorna `200` com uma lista JSON, inclusive vazia. Um perí
 
 ## Publicação na AWS
 
-| Componente | Destino | Etapa |
+| Componente | Serviço | Situação |
 | --- | --- | --- |
-| Banco MySQL | Amazon RDS | Conexão e leitura verificadas durante o desenvolvimento |
-| API Spring Boot | Amazon EC2 | Publicação planejada |
-| Frontend React | Amazon S3 | Hospedagem definida |
-| HTTPS e encaminhamento de `/api` | Amazon CloudFront | Configuração proposta para a publicação |
+| Frontend React | Amazon S3 | Publicado como site estático |
+| API Spring Boot | Amazon EC2 | Publicada na porta `8080` |
+| Banco MySQL | Amazon RDS | Base de inspeções usada pela API |
 
-O proxy do Vite atende ao desenvolvimento. A publicação precisa configurar o encaminhamento de `/api`, incluindo os cookies da sessão.
+### Atualizar o frontend no S3
+
+Em `FrontEnd/.env.production`, configure o endereço público da API:
+
+```dotenv
+VITE_API_URL=http://3.234.158.219:8080
+```
+
+Gere o build na pasta `FrontEnd`:
+
+```bash
+npm ci
+npm run build
+```
+
+Envie o **conteúdo de `dist` à raiz do bucket**, com `index.html`, `favicon.svg` e `assets` diretamente nela. Publique os novos assets antes do `index.html`.
+
+O Vite incorpora `VITE_API_URL` durante o build. Se o endereço público da EC2 mudar, atualize a variável, gere novamente e publique o novo conteúdo.
+
+Em produção, o navegador chama a EC2 diretamente. O prefixo `/api` e o proxy do Vite atendem ao desenvolvimento local.
+
+### Atualizar a API na EC2
+
+Na pasta `BackEnd/qualiflow`, gere o JAR:
+
+```powershell
+.\mvnw.cmd clean package -DskipTests
+```
+
+Esse comando gera o pacote pulando a execução dos testes. Envie `target/qualiflow-0.0.1-SNAPSHOT.jar` à EC2. Configure a conexão MySQL no ambiente, encerre a versão anterior e execute:
+
+```bash
+java -jar qualiflow-0.0.1-SNAPSHOT.jar
+```
+
+O Java da instância precisa ser compatível com o projeto. A configuração de rede deve permitir as chamadas à API e a conexão da EC2 ao banco.
+
+### Comunicação entre S3 e EC2
+
+O backend permite a origem:
+
+```text
+http://qualiflow-test.s3-website-us-east-1.amazonaws.com
+```
+
+O frontend consulta a API sem cookies de autenticação. Se o endereço do site mudar, ajuste também o CORS do backend.
 
 ## Equipe
 
