@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/victorrmorenoo/qualiflow/integracao/FrontEnd/public/favicon.svg" width="88" height="88" alt="Símbolo do Qualiflow">
+<img src="https://raw.githubusercontent.com/victorrmorenoo/qualiflow/main/FrontEnd/public/favicon.svg" width="88" height="88" alt="Símbolo do Qualiflow">
 
 # Qualiflow
 
@@ -21,7 +21,7 @@ Da inspeção ao painel, acompanhe a conformidade da produção com dados reais.
 ---
 
 > **Versão integrada**
-> O frontend React e o backend conectados estão na branch [`integracao`](https://github.com/victorrmorenoo/qualiflow/tree/integracao). As instruções e funcionalidades abaixo se referem a essa versão.
+> O frontend React e o backend conectados estão na branch [`main`](https://github.com/victorrmorenoo/qualiflow/tree/main). As instruções e funcionalidades abaixo se referem a essa versão.
 
 ## Sobre o projeto
 
@@ -93,7 +93,7 @@ O login usa uma sessão HTTP identificada pelo cookie `JSESSIONID`. As senhas s�
 
 ## Estrutura do repositório
 
-Estrutura da branch `integracao`:
+Estrutura da branch `main`:
 
 ```text
 qualiflow/
@@ -127,7 +127,7 @@ Você precisa de um **JDK compatível com Java 17**, **Node.js compatível com o
 ### 1. Obter a versão integrada
 
 ```bash
-git clone --branch integracao https://github.com/victorrmorenoo/qualiflow.git
+git clone --branch main https://github.com/victorrmorenoo/qualiflow.git
 cd qualiflow
 ```
 
@@ -212,14 +212,59 @@ Uma consulta válida retorna `200` com uma lista JSON, inclusive vazia. Um perí
 
 ## Publicação na AWS
 
-| Componente | Destino | Etapa |
-| --- | --- | --- |
-| Banco MySQL | Amazon RDS | Conexão e leitura verificadas durante o desenvolvimento |
-| API Spring Boot | Amazon EC2 | Publicação planejada |
-| Frontend React | Amazon S3 | Hospedagem definida |
-| HTTPS e encaminhamento de `/api` | Amazon CloudFront | Configuração proposta para a publicação |
+A arquitetura de publicação escolhida mantém o front-end e a API na mesma instância EC2. O Spring Boot serve os arquivos compilados do React e responde às chamadas da API; o banco MySQL permanece no Amazon RDS.
 
-O proxy do Vite atende ao desenvolvimento. A publicação precisa configurar o encaminhamento de `/api`, incluindo os cookies da sessão.
+| Componente | Serviço | Função |
+| --- | --- | --- |
+| Frontend React | Amazon EC2, servido pelo Spring Boot | Entrega a interface estática ao navegador |
+| API Spring Boot | Amazon EC2, porta `8080` | Recebe as chamadas HTTP e consulta o banco |
+| Banco MySQL | Amazon RDS | Armazena as medições e os usuários |
+
+### Preparar o frontend para ser incluído no JAR
+
+Crie `FrontEnd/.env.production` com o endereço relativo da API:
+
+```dotenv
+VITE_API_URL=
+```
+
+Na pasta `FrontEnd`, gere a build:
+
+```powershell
+npm ci
+npm run build
+```
+
+Ainda na pasta `FrontEnd`, copie os arquivos gerados para a pasta estática do Spring Boot:
+
+```powershell
+$static = "..\BackEnd\qualiflow\src\main\resources\static"
+New-Item -ItemType Directory -Path $static -Force | Out-Null
+Copy-Item .\dist\* $static -Recurse -Force
+```
+
+O resultado esperado é `index.html` e a pasta `assets` diretamente dentro de `BackEnd/qualiflow/src/main/resources/static`.
+
+### Gerar e publicar o JAR
+
+A partir da pasta `FrontEnd`, gere o JAR:
+
+```powershell
+cd ..\BackEnd\qualiflow
+.\mvnw.cmd clean package
+```
+
+O pacote deverá conter `BOOT-INF/classes/static/index.html`. Se esse arquivo não estiver no JAR, o Spring Boot não encontrará a página inicial e o endereço raiz poderá retornar `404`.
+
+Envie o JAR gerado para a EC2 e configure o serviço `systemd` para executá-lo em segundo plano. O serviço pode reiniciar a aplicação após uma falha e iniciá-la novamente quando a EC2 reiniciar.
+
+A porta `8080` precisa estar liberada nas regras de entrada da instância. Com o frontend e a API servidos pelo mesmo endereço, o sistema é acessado em:
+
+```text
+http://IP-PUBLICO-DA-EC2:8080/
+```
+
+As rotas da API ficam na mesma origem, por exemplo `/login`, `/usuarios/me` e `/garrafas`. Em desenvolvimento local, o proxy do Vite usa o prefixo `/api`; ele não é necessário nessa publicação na EC2. A sessão de login é identificada pelo cookie `JSESSIONID`.
 
 ## Equipe
 
