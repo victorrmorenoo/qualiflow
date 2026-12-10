@@ -27,7 +27,7 @@ Da inspeção ao painel, acompanhe a conformidade da produção com dados reais.
 
 O Qualiflow é uma plataforma web para acompanhar inspeções de garrafas PET de 2 litros. O painel reúne indicadores de qualidade, histórico das medições e uma estimativa do custo do material das amostras inspecionadas.
 
-Desenvolvido como **Projeto Integrador do 2º semestre de Análise e Desenvolvimento de Sistemas**, o sistema atende ao cenário da empresa fictícia **Insight Manufacturing Group**, do setor de transformação de polímeros.
+Desenvolvido como **Projeto Integrador do 2º semestre de Análise e Desenvolvimento de Sistemas**, o sistema atende ao cenário da empresa fictícia **PackPET**, do setor de transformação de polímeros.
 
 A base de referência contém **5.000 registros de inspeção**, com horário, linha de sopro, turno, classificação e medidas físicas de cada garrafa.
 
