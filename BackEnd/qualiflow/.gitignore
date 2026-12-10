@@ -4,6 +4,7 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 *.zip
+InicializadorDados.java
 
 ### STS ###
 .apt_generated
